@@ -3,6 +3,7 @@ import { browser } from "wxt/browser";
 import { findFiles } from "@/lib/dom";
 import { compilePatterns } from "@/lib/patterns";
 import { parsePrUrl, prKey } from "@/lib/pr";
+import { pagePass, RETRY_MS, type PageState } from "@/lib/plan";
 import { getConfig, getHandled, setHandled } from "@/lib/storage";
 import type { Message, PrRef, SyncResult } from "@/lib/types";
 
@@ -45,33 +46,32 @@ function watch(ctx: ContentScriptContext, pr: PrRef): () => void {
     }
     if (stopped) return;
 
-    // api: GitHub is already up to date, the rendered page may not be.
-    const pending = new Set(result.mode === "api" ? result.marked : []);
-    const handled = await getHandled(pr);
+    const state: PageState = {
+      mode: result.mode,
+      // api: GitHub is already up to date, the rendered page may not be.
+      pending: new Set(result.mode === "api" ? result.marked : []),
+      handled: await getHandled(pr),
+      attempts: new Map(),
+    };
 
     const pass = () => {
-      let changed = false;
-      for (const file of findFiles()) {
-        if (matcher.match(file.path) === null) continue;
-        if (result.mode === "api") {
-          if (pending.delete(file.path) && !file.viewed) file.toggle();
-          continue;
-        }
-        if (handled.has(file.path)) continue;
-        handled.add(file.path);
-        changed = true;
-        if (!file.viewed) file.toggle();
-      }
-      if (changed) void setHandled(pr, handled);
+      if (stopped) return;
+      const files = findFiles();
+      const out = pagePass(files, (p) => matcher.match(p) !== null, state, Date.now());
+      for (const f of files) if (out.click.includes(f.path)) f.toggle();
+      if (out.handledChanged) void setHandled(pr, state.handled);
+      // A click on a button not yet hydrated changes nothing, so no mutation wakes us.
+      if (out.retry) schedule(RETRY_MS + 50);
+    };
+    const schedule = (ms: number) => {
+      clearTimeout(timer);
+      timer = setTimeout(pass, ms);
     };
 
     pass();
     // Diffs load progressively: catch the files as they appear.
-    observer = new MutationObserver(() => {
-      clearTimeout(timer);
-      timer = setTimeout(pass, 250);
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer = new MutationObserver(() => schedule(250));
+    observer.observe(document.documentElement, { childList: true, subtree: true });
   })().catch((error) => console.warn("[blinders]", String(error)));
 
   const stop = () => {

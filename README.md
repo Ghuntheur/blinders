@@ -63,7 +63,7 @@ If the API fails (bad token, missing permission, SSO), the page path takes over 
 
 ### What stays unchecked
 
-A matching file is marked once per PR. If you uncheck it, Blinders leaves it alone: GraphQL reports `UNVIEWED` for both "never seen" and "unchecked by hand", so the matched paths are remembered per PR (60 days). A file reported `DISMISSED`, meaning it changed since you last viewed it, is marked again: you said you don't care about it.
+A matching file is marked once per PR, and only counts as done once the page shows it viewed: GitHub renders the toggles before wiring them, so an early click is lost and retried (5 times, a second apart). If you uncheck it, Blinders leaves it alone: GraphQL reports `UNVIEWED` for both "never seen" and "unchecked by hand", so the matched paths are remembered per PR (60 days). A file reported `DISMISSED`, meaning it changed since you last viewed it, is marked again: you said you don't care about it.
 
 ## Settings
 

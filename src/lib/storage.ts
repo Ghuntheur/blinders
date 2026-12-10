@@ -14,7 +14,8 @@ const DAY_MS = 86_400_000;
 const configItem = storage.defineItem<Partial<Config>>("local:config", { defaultValue: {} });
 // local, never sync: the token must not leave this machine.
 const tokenItem = storage.defineItem<string>("local:token", { defaultValue: "" });
-const handledItem = storage.defineItem<Handled>("local:handled", { defaultValue: {} });
+// v2: 0.1.0 recorded a path when it clicked, not when the click took. Those entries lie.
+const handledItem = storage.defineItem<Handled>("local:handled-v2", { defaultValue: {} });
 const apiErrorItem = storage.defineItem<ApiError | null>("local:apiError", { defaultValue: null });
 
 /** Storage may come from an older version: fill in the gaps instead of breaking. */
