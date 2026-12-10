@@ -1,8 +1,8 @@
 {
   "name": "blinders",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Des œillères pour la review : les fichiers sans intérêt passent en « Viewed » dès l'arrivée sur la PR.",
+  "description": "Des œillères pour la review : les fichiers sans intérêt sont repliés, ou marqués « Viewed », dès l'arrivée sur la PR.",
   "type": "module",
   "scripts": {
     "dev": "wxt",

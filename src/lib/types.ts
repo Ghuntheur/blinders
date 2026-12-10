@@ -1,5 +1,9 @@
+/** collapse: fold them in the page only. viewed: mark them Viewed on GitHub, which folds them too. */
+export type Action = "collapse" | "viewed";
+
 export interface Config {
   enabled: boolean;
+  action: Action;
   /** One per line: a glob, or a regex written /…/flags. */
   patterns: string[];
 }

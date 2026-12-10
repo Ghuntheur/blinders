@@ -33,27 +33,26 @@ describe("planMarks", () => {
 });
 
 describe("pagePass", () => {
-  const fresh = (mode: "api" | "dom", pending: string[] = [], handled: string[] = []): PageState => ({
-    mode,
-    pending: new Set(pending),
+  const fresh = (pending: string[] | null = null, handled: string[] = []): PageState => ({
+    pending: pending && new Set(pending),
     handled: new Set(handled),
     attempts: new Map(),
   });
 
-  it("dom: clicks a matching unviewed file, but only records it once seen viewed", () => {
-    const state = fresh("dom");
-    const first = pagePass([{ path: "it/a.ts", viewed: false }, { path: "src/b.ts", viewed: false }], isIt, state, 0);
+  it("clicks a matching file, but only records it once seen done", () => {
+    const state = fresh();
+    const first = pagePass([{ path: "it/a.ts", done: false }, { path: "src/b.ts", done: false }], isIt, state, 0);
     expect(first).toEqual({ click: ["it/a.ts"], handledChanged: false, retry: true });
     expect(state.handled.size).toBe(0);
 
-    const second = pagePass([{ path: "it/a.ts", viewed: true }], isIt, state, 300);
+    const second = pagePass([{ path: "it/a.ts", done: true }], isIt, state, 300);
     expect(second).toEqual({ click: [], handledChanged: true, retry: false });
     expect([...state.handled]).toEqual(["it/a.ts"]);
   });
 
   it("retries a click that did not take, then gives up", () => {
-    const state = fresh("dom");
-    const file = [{ path: "it/a.ts", viewed: false }];
+    const state = fresh();
+    const file = [{ path: "it/a.ts", done: false }];
     expect(pagePass(file, isIt, state, 0).click).toEqual(["it/a.ts"]);
     expect(pagePass(file, isIt, state, RETRY_MS - 1)).toEqual({ click: [], handledChanged: false, retry: true });
     let t = 0;
@@ -61,15 +60,15 @@ describe("pagePass", () => {
     expect(pagePass(file, isIt, state, (t += RETRY_MS))).toEqual({ click: [], handledChanged: false, retry: false });
   });
 
-  it("dom: leaves alone a file unchecked by hand", () => {
-    const state = fresh("dom", [], ["it/a.ts"]);
-    expect(pagePass([{ path: "it/a.ts", viewed: false }], isIt, state, 0).click).toEqual([]);
+  it("leaves alone a file undone by hand", () => {
+    const state = fresh(null, ["it/a.ts"]);
+    expect(pagePass([{ path: "it/a.ts", done: false }], isIt, state, 0).click).toEqual([]);
   });
 
-  it("api: only clicks what the API just marked", () => {
-    const state = fresh("api", ["it/a.ts"]);
+  it("with a pending list, only clicks those", () => {
+    const state = fresh(["it/a.ts"]);
     const out = pagePass(
-      [{ path: "it/a.ts", viewed: false }, { path: "it/b.ts", viewed: false }],
+      [{ path: "it/a.ts", done: false }, { path: "it/b.ts", done: false }],
       isIt,
       state,
       0,
@@ -77,9 +76,9 @@ describe("pagePass", () => {
     expect(out.click).toEqual(["it/a.ts"]);
   });
 
-  it("api: a page already up to date needs no click", () => {
-    const state = fresh("api", ["it/a.ts"]);
-    expect(pagePass([{ path: "it/a.ts", viewed: true }], isIt, state, 0).click).toEqual([]);
-    expect(state.pending.size).toBe(0);
+  it("a page already up to date needs no click", () => {
+    const state = fresh(["it/a.ts"]);
+    expect(pagePass([{ path: "it/a.ts", done: true }], isIt, state, 0).click).toEqual([]);
+    expect(state.pending!.size).toBe(0);
   });
 });

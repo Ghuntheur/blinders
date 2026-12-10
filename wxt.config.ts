@@ -15,7 +15,7 @@ export default defineConfig({
   manifest: {
     name: "Blinders",
     description:
-      "Des œillères pour la review : les fichiers sans intérêt passent en « Viewed » dès l'arrivée sur la PR.",
+      "Des œillères pour la review : les fichiers sans intérêt sont repliés, ou marqués « Viewed », dès l'arrivée sur la PR.",
     permissions: ["storage"],
     // The GraphQL path; the content script declares github.com on its own.
     host_permissions: ["https://api.github.com/*"],

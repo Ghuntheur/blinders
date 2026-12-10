@@ -4,6 +4,7 @@ import type { ApiError, Config, Handled, PrRef } from "./types";
 
 export const DEFAULT_CONFIG: Config = {
   enabled: true,
+  action: "collapse",
   patterns: ["**/__integration__/**"],
 };
 

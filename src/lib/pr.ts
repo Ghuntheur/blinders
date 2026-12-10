@@ -19,3 +19,11 @@ export function parsePrUrl(url: string): PrRef | null {
 export function prKey(pr: PrRef): string {
   return `${pr.owner}/${pr.repo}#${pr.number}`.toLowerCase();
 }
+
+/** One key per tab of a PR ("…#42/changes"); query and hash don't count. */
+export function prPageKey(url: string): string | null {
+  const pr = parsePrUrl(url);
+  if (!pr) return null;
+  const tab = new URL(url).pathname.replace(PR_PATH, "").replace(/\/$/, "");
+  return `${prKey(pr)}/${tab}`;
+}

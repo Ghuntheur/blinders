@@ -1,8 +1,8 @@
 import { defineContentScript, type ContentScriptContext } from "#imports";
 import { browser } from "wxt/browser";
-import { findFiles } from "@/lib/dom";
+import { findFiles, type Control } from "@/lib/dom";
 import { compilePatterns } from "@/lib/patterns";
-import { parsePrUrl, prKey } from "@/lib/pr";
+import { parsePrUrl, prPageKey } from "@/lib/pr";
 import { pagePass, RETRY_MS, type PageState } from "@/lib/plan";
 import { getConfig, getHandled, setHandled } from "@/lib/storage";
 import type { Message, PrRef, SyncResult } from "@/lib/types";
@@ -15,7 +15,8 @@ export default defineContentScript({
 
     const follow = (url: string) => {
       const pr = parsePrUrl(url);
-      const key = pr ? prKey(pr) : null;
+      // Per tab of the PR: coming back to the files re-renders them unfolded.
+      const key = pr ? prPageKey(url) : null;
       if (key === current?.key) return;
       current?.stop();
       current = pr && key ? { key, stop: watch(ctx, pr) } : null;
@@ -38,28 +39,36 @@ function watch(ctx: ContentScriptContext, pr: PrRef): () => void {
     if (!config.enabled || stopped) return;
     const matcher = compilePatterns(config.patterns);
 
+    const viewed = config.action === "viewed";
     let result: SyncResult = { mode: "dom" };
-    try {
-      result = await browser.runtime.sendMessage({ type: "sync", pr } satisfies Message);
-    } catch (error) {
-      console.warn("[blinders] background unreachable, page only", String(error));
+    if (viewed) {
+      try {
+        result = await browser.runtime.sendMessage({ type: "sync", pr } satisfies Message);
+      } catch (error) {
+        console.warn("[blinders] background unreachable, page only", String(error));
+      }
     }
     if (stopped) return;
 
     const state: PageState = {
-      mode: result.mode,
       // api: GitHub is already up to date, the rendered page may not be.
-      pending: new Set(result.mode === "api" ? result.marked : []),
-      handled: await getHandled(pr),
+      pending: result.mode === "api" ? new Set(result.marked) : null,
+      // Viewed is stored by GitHub, so remembered per PR. Collapsing lives in this page only.
+      handled: viewed ? await getHandled(pr) : new Set(),
       attempts: new Map(),
     };
 
     const pass = () => {
       if (stopped) return;
-      const files = findFiles();
+      const controls = new Map<string, Control>();
+      for (const f of findFiles()) {
+        const c = viewed ? f.viewed : f.collapsed;
+        if (c) controls.set(f.path, c);
+      }
+      const files = [...controls].map(([path, c]) => ({ path, done: c.on }));
       const out = pagePass(files, (p) => matcher.match(p) !== null, state, Date.now());
-      for (const f of files) if (out.click.includes(f.path)) f.toggle();
-      if (out.handledChanged) void setHandled(pr, state.handled);
+      for (const path of out.click) controls.get(path)!.click();
+      if (viewed && out.handledChanged) void setHandled(pr, state.handled);
       // A click on a button not yet hydrated changes nothing, so no mutation wakes us.
       if (out.retry) schedule(RETRY_MS + 50);
     };

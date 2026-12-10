@@ -1,6 +1,6 @@
 # Blinders
 
-A browser extension for reviewing pull requests on GitHub. The files you don't want to read, integration tests for a start, are marked **Viewed** as soon as you open the PR, so they fold away and stop polluting the review.
+A browser extension for reviewing pull requests on GitHub. The files you don't want to read, integration tests for a start, are folded away as soon as you open the PR, or marked **Viewed** if you prefer, so they stop polluting the review.
 
 Vue 3 + TypeScript, built with [WXT](https://wxt.dev). Same tooling as Block Me.
 
@@ -54,7 +54,10 @@ The interface is written in French, on purpose. Everything else is in English.
 
 ## How it works
 
-Two paths, the second always running:
+Two actions, chosen in the options:
+
+- **Collapse** (default): the content script clicks each matching file's fold button. It lives in the page only, GitHub stores nothing; a file you unfold stays unfolded until you leave that tab of the PR. No token involved.
+- **Viewed**: the files are marked Viewed on GitHub, which folds them too and remembers it. Two paths, the second always running:
 
 - **With a token** (options page): when you open any page of a PR, the service worker lists its files through GraphQL (`pullRequest.files`, with `viewerViewedState`) and calls `markFileAsViewed` on the matching ones. It sees every file, even those GitHub has not rendered yet in a large PR, and does not depend on the markup.
 - **In the page**: the content script finds each file header's *Viewed* toggle and clicks it for matching files. With a token, it only catches up the files the API just marked, since a page already on screen does not refresh itself. Without a token, it is the whole job. A `MutationObserver` catches the diffs as they load progressively.
@@ -69,9 +72,10 @@ A matching file is marked once per PR, and only counts as done once the page sho
 
 Click the extension icon, or `chrome://extensions` → Blinders → Details → Options.
 
+- **Que faire de ces fichiers**: collapse (default) or mark Viewed.
 - **Fichiers à masquer**: one pattern per line, matched against the path from the repo root. A glob by default (picomatch, dotfiles included), a regex when the line reads `/…/flags`. Lines starting with `#` are comments. Negations (`!…`) are refused: alone, they would hide everything else. Default: `**/__integration__/**`.
 - **Essayer un chemin**: shows which pattern, if any, hides a given path.
-- **Token GitHub**: optional. Classic token: `repo` scope. Fine-grained: *Pull requests* read and write (the permission GitHub requires for `markFileAsViewed` is not documented; if this one is not enough, the error shown names what is missing). If the organization enforces SAML SSO, authorize the token for it.
+- **Token GitHub**: optional, used by the Viewed action only. Classic token: `repo` scope. Fine-grained: *Pull requests* read and write (the permission GitHub requires for `markFileAsViewed` is not documented; if this one is not enough, the error shown names what is missing). If the organization enforces SAML SSO, authorize the token for it.
 
 ## Privacy
 

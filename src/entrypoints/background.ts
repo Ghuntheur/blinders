@@ -50,7 +50,7 @@ function handle(message: Message): Promise<SyncResult | TokenCheck> {
 
 async function sync(pr: PrRef): Promise<SyncResult> {
   const [config, token] = await Promise.all([getConfig(), getToken()]);
-  if (!config.enabled || !token) return { mode: "dom" };
+  if (!config.enabled || config.action !== "viewed" || !token) return { mode: "dom" };
   try {
     const matcher = compilePatterns(config.patterns);
     const { id, files } = await fetchPullRequest(token, pr);

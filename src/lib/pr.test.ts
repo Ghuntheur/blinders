@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePrUrl, prKey } from "./pr";
+import { parsePrUrl, prKey, prPageKey } from "./pr";
 
 describe("parsePrUrl", () => {
   it.each([
@@ -23,5 +23,15 @@ describe("parsePrUrl", () => {
 describe("prKey", () => {
   it("is case-insensitive on owner and repo", () => {
     expect(prKey({ owner: "EverTrust", repo: "Stream", number: 7 })).toBe("evertrust/stream#7");
+  });
+});
+
+describe("prPageKey", () => {
+  it("tells the tabs of a PR apart, not their query or hash", () => {
+    const base = "https://github.com/o/r/pull/4";
+    expect(prPageKey(base)).toBe("o/r#4/");
+    expect(prPageKey(`${base}/changes?w=1#diff-a`)).toBe("o/r#4/changes");
+    expect(prPageKey(`${base}/changes/`)).toBe("o/r#4/changes");
+    expect(prPageKey("https://github.com/o/r")).toBeNull();
   });
 });

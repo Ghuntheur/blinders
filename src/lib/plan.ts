@@ -34,10 +34,9 @@ export const RETRY_MS = 1000;
 export const MAX_ATTEMPTS = 5;
 
 export interface PageState {
-  mode: "api" | "dom";
-  /** api mode: marked by the API, the rendered page may still show them unviewed. */
-  pending: Set<string>;
-  /** Matching paths seen viewed on this PR: never clicked again. */
+  /** Only these paths, e.g. the ones the API just marked. null: every matching path not yet handled. */
+  pending: Set<string> | null;
+  /** Matching paths seen done on this PR (viewed, or collapsed): never clicked again. */
   handled: Set<string>;
   attempts: Map<string, { n: number; t: number }>;
 }
@@ -45,16 +44,16 @@ export interface PageState {
 export interface PagePass {
   click: string[];
   handledChanged: boolean;
-  /** A click is waiting to be confirmed: check again after this delay. */
+  /** A click is waiting to be confirmed: check again after RETRY_MS. */
   retry: boolean;
 }
 
 /**
- * A path counts as handled only once the page shows it viewed, so a click that
- * did not take is retried, and a later uncheck by hand is respected.
+ * A path counts as handled only once the page shows it done, so a click that
+ * did not take is retried, and a later undo by hand is respected.
  */
 export function pagePass(
-  files: { path: string; viewed: boolean }[],
+  files: { path: string; done: boolean }[],
   matches: (path: string) => boolean,
   state: PageState,
   now: number,
@@ -64,8 +63,8 @@ export function pagePass(
   let retry = false;
   for (const f of files) {
     if (!matches(f.path)) continue;
-    if (f.viewed) {
-      state.pending.delete(f.path);
+    if (f.done) {
+      state.pending?.delete(f.path);
       state.attempts.delete(f.path);
       if (!state.handled.has(f.path)) {
         state.handled.add(f.path);
@@ -73,7 +72,7 @@ export function pagePass(
       }
       continue;
     }
-    const wanted = state.mode === "api" ? state.pending.has(f.path) : !state.handled.has(f.path);
+    const wanted = state.pending ? state.pending.has(f.path) : !state.handled.has(f.path);
     if (!wanted) continue;
     const a = state.attempts.get(f.path) ?? { n: 0, t: -Infinity };
     if (a.n >= MAX_ATTEMPTS) continue;

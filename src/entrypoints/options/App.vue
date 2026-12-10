@@ -11,9 +11,10 @@ import {
   setConfig,
   setToken,
 } from "@/lib/storage";
-import type { ApiError, Message, TokenCheck } from "@/lib/types";
+import type { Action, ApiError, Message, TokenCheck } from "@/lib/types";
 
 const enabled = ref(DEFAULT_CONFIG.enabled);
+const action = ref<Action>(DEFAULT_CONFIG.action);
 const patternsText = ref("");
 const token = ref("");
 const hasToken = ref(false);
@@ -32,13 +33,18 @@ const probeHit = computed(() => {
 onMounted(async () => {
   const config = await getConfig();
   enabled.value = config.enabled;
+  action.value = config.action;
   patternsText.value = config.patterns.join("\n");
   hasToken.value = !!(await getToken());
   apiError.value = await getApiError();
 });
 
 async function save() {
-  await setConfig({ enabled: enabled.value, patterns: cleanLines(patternsText.value) });
+  await setConfig({
+    enabled: enabled.value,
+    action: action.value,
+    patterns: cleanLines(patternsText.value),
+  });
   // An empty field keeps the stored token: it is never shown back.
   if (token.value.trim()) {
     await setToken(token.value);
@@ -77,14 +83,32 @@ const when = (t: number) =>
   <main class="sheet">
     <h1>Blinders</h1>
     <p class="intro">
-      Les fichiers qui correspondent à ces motifs passent en « Viewed » dès que tu ouvres la
-      PR. Si tu en décoches un, il le reste : Blinders ne le recoche pas sur cette PR.
+      Les fichiers qui correspondent à ces motifs sont repliés, ou marqués « Viewed », dès
+      que tu ouvres la PR. Si tu en rouvres un, il le reste : Blinders n'y revient pas.
     </p>
 
     <div class="field">
       <label class="check">
         <input v-model="enabled" type="checkbox" />
         <span>Actif</span>
+      </label>
+    </div>
+
+    <div class="field">
+      <span class="head">Que faire de ces fichiers</span>
+      <label class="check">
+        <input v-model="action" type="radio" value="collapse" />
+        <span>
+          Les replier
+          <span class="sub">Dans la page seulement : rien n'est enregistré chez GitHub.</span>
+        </span>
+      </label>
+      <label class="check">
+        <input v-model="action" type="radio" value="viewed" />
+        <span>
+          Les marquer comme « Viewed »
+          <span class="sub">GitHub les replie aussi, et s'en souvient d'une visite à l'autre.</span>
+        </span>
       </label>
     </div>
 
@@ -118,7 +142,7 @@ const when = (t: number) =>
     <div class="field">
       <label class="head" for="token">Token GitHub (facultatif)</label>
       <p class="hint">
-        Avec un token, Blinders marque les fichiers par l'API, avant même que la page les
+        Sert seulement à marquer en « Viewed ». Avec un token, Blinders marque les fichiers par l'API, avant même que la page les
         affiche, y compris dans les très grosses PR. Sans token, il coche les cases dans la
         page. Token classique : scope <code>repo</code>. Fine-grained : « Pull requests » en
         lecture et écriture sur les repos voulus. Si l'organisation impose le SSO, autorise
@@ -245,6 +269,16 @@ input[type="password"]:focus {
 .check input {
   margin-top: 2px;
   accent-color: var(--iris);
+}
+
+.check + .check {
+  margin-top: 10px;
+}
+
+.check .sub {
+  display: block;
+  font-size: 12.5px;
+  color: var(--ink-3);
 }
 
 .errors {
