@@ -1,0 +1,7 @@
+.DS_Store
+node_modules/
+build/
+.wxt/
+dist/
+stats.html
+web-ext.config.ts

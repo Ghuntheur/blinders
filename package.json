@@ -1,0 +1,35 @@
+{
+  "name": "blinders",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Des œillères pour la review : les fichiers sans intérêt passent en « Viewed » dès l'arrivée sur la PR.",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build && node tools/check-build.js",
+    "zip": "wxt zip",
+    "compile": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "icons": "node tools/make-icons.js",
+    "postinstall": "wxt prepare",
+    "check": "node tools/check-build.js",
+    "prepare": "husky"
+  },
+  "dependencies": {
+    "picomatch": "^4.0.7",
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@types/picomatch": "^4.0.3",
+    "@wxt-dev/module-vue": "^1.0.3",
+    "happy-dom": "^21.0.4",
+    "husky": "^9.1.7",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.1",
+    "wxt": "^0.21.5"
+  }
+}

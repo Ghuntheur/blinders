@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { parsePrUrl, prKey } from "./pr";
+
+describe("parsePrUrl", () => {
+  it.each([
+    "https://github.com/evertrust/stream/pull/42",
+    "https://github.com/evertrust/stream/pull/42/files",
+    "https://github.com/evertrust/stream/pull/42/changes?w=1#diff-abc",
+  ])("reads %s", (url) => {
+    expect(parsePrUrl(url)).toEqual({ owner: "evertrust", repo: "stream", number: 42 });
+  });
+
+  it.each([
+    "https://github.com/evertrust/stream/pulls",
+    "https://github.com/evertrust/stream/pull/42x",
+    "https://gist.github.com/evertrust/stream/pull/42",
+    "not a url",
+  ])("ignores %s", (url) => {
+    expect(parsePrUrl(url)).toBeNull();
+  });
+});
+
+describe("prKey", () => {
+  it("is case-insensitive on owner and repo", () => {
+    expect(prKey({ owner: "EverTrust", repo: "Stream", number: 7 })).toBe("evertrust/stream#7");
+  });
+});

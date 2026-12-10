@@ -1,0 +1,61 @@
+/* Blinders: paper, ink, and the accents. Borrowed from Block Me. */
+:root {
+  --ink: #101b21;
+  --ink-2: #4b5a62;
+  --ink-3: #8b979c;
+  --paper: #dde3df;
+  --chalk: #f3f6f3;
+  --rule: rgba(16, 27, 33, 0.14);
+  --iris: #4a4a7a;
+  --sand: #8a7748;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas,
+    monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+}
+
+.sheet {
+  background: var(--chalk);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+}
+
+.label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+button {
+  font-family: var(--sans);
+  font-size: 14px;
+  padding: 13px 16px;
+  border-radius: 2px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--iris);
+  outline-offset: 2px;
+}
